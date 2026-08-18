@@ -1,0 +1,219 @@
+basePath: /
+definitions:
+  domain.LoginDTO:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  domain.MakeOperationDto:
+    properties:
+      amount:
+        type: number
+      operation_type:
+        $ref: '#/definitions/domain.OperationType'
+      wallet_id:
+        type: string
+    required:
+    - amount
+    - operation_type
+    - wallet_id
+    type: object
+  domain.MakeOperationResultDto:
+    properties:
+      error: {}
+      operation_status:
+        $ref: '#/definitions/domain.OperationStatus'
+      wallet_id:
+        type: string
+    type: object
+  domain.OperationStatus:
+    enum:
+    - success
+    - failure
+    type: string
+    x-enum-varnames:
+    - OperationStatusSuccess
+    - OperationStatusFailure
+  domain.OperationType:
+    enum:
+    - deposit
+    - withdraw
+    type: string
+    x-enum-varnames:
+    - OperationTypeDeposit
+    - OperationTypeWithdraw
+  domain.RegisterDTO:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  domain.Wallet:
+    properties:
+      balance:
+        type: number
+      created_at:
+        type: string
+      id:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: integer
+    type: object
+info:
+  contact: {}
+  description: API для управления кошельком
+  title: Wallet App API
+  version: "1.0"
+paths:
+  /auth/sign-in:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Данные логина
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/domain.LoginDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Логин
+      tags:
+      - auth
+  /auth/sign-up:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Данные регистрации
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/domain.RegisterDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Регистрация
+      tags:
+      - auth
+  /my-wallet:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Wallet'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Мой кошелек
+      tags:
+      - wallet
+  /wallet:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Данные операции
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/domain.MakeOperationDto'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.MakeOperationResultDto'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Сделать операцию
+      tags:
+      - wallet
+  /wallet/{WALLET_UUID}:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Wallet'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Кошелек пользователя
+      tags:
+      - wallet
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
