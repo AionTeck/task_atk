@@ -27,6 +27,7 @@ func AuthMiddleware(service domain.AuthService) gin.HandlerFunc {
 		userId, err := service.ValidateToken(token)
 		if err != nil {
 			writeUnauthorized(c, err.Error())
+			return
 		}
 
 		c.Set(UserIDKey, userId)

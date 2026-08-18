@@ -37,7 +37,7 @@ func (a *service) Register(dto domain.RegisterDTO) (token string, err error) {
 		return "", err
 	}
 	if existedUser != nil {
-		return "", fmt.Errorf(fmt.Sprintf("user with email %s already existed", dto.Email))
+		return "", fmt.Errorf("user with email %s already existed", dto.Email)
 	}
 
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(dto.Password), bcrypt.DefaultCost)

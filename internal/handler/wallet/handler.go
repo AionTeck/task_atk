@@ -24,7 +24,7 @@ func NewController(ctx context.Context, rg *gin.RouterGroup, service domain.Wall
 	rg.Use(auth.AuthMiddleware(authService))
 	rg.GET("/my-wallet/", c.GetMyWallet)
 	rg.POST("wallet", c.MakeOperation)
-	rg.GET("/wallet/:id", c.GetWalletById)
+	rg.GET("/wallet/:WALLET_UUID", c.GetWalletById)
 }
 
 // GetMyWallet
