@@ -1,0 +1,41 @@
+#$schema: https://taskfile.dev/schema.json
+version: '3.17'
+
+dotenv: [
+  'config.env'
+]
+
+tasks:
+  c:
+    desc: docker compose и аргументы. Рабочий пример [task c -- up -d]. -- обязательно.
+    cmd: docker compose {{.CLI_ARGS}}
+
+  up:
+    desc: Тулчейн полного поднятия окружения. Вкратце, создание сети, пребилд некоторых образов и docker compose up -d.
+    cmds:
+      - task up-database
+      - task migrate
+      - task up-backend
+
+      - docker image prune --force
+      - docker container prune --force
+
+  up-database:
+    desc: Тулчейн поднятия базы данных
+    cmds:
+      - task c -- up -d postgres
+
+  up-backend:
+    desc: Тулчейн поднятия backend приложения
+    cmds:
+      - task c -- down application
+      - task c -- up -d application --build --remove-orphans
+
+  down:
+    desc: Удалить все контейнеры во всех окружениях
+    cmds:
+      - task c -- down
+
+  migrate:
+    desc: Применить миграции
+    cmd: task c -- run --rm migrate

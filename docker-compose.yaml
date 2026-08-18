@@ -1,0 +1,55 @@
+services:
+  application:
+    container_name: backend_application
+    build:
+      context: .
+      dockerfile: deploy/application/Dockerfile
+    env_file:
+      - config.env
+    networks:
+      - internal
+    ports:
+      - ${SERVER_PORT}:${SERVER_PORT_INTERNAL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: ${PG_DATABASE}
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${PG_USER} -d ${PG_DATABASE}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "${PG_PORT_HOST}:${PG_PORT_INTERNAL}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal
+
+  migrate:
+    build:
+      context: ./deploy/migration/
+      dockerfile: Dockerfile
+    environment:
+      GOOSE_DBSTRING: ${PG_DATABASE_URL_INTERNAL}
+      GOOSE_DRIVER: postgres
+    command: -dir /migrations up
+    volumes:
+      - ./migrations:/migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+
+networks:
+  internal:
+
+volumes:
+  postgres_data:
