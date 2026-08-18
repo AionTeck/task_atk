@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"net/http"
 	"syscall"
 	"task_atk/docs"
 
@@ -44,7 +45,17 @@ func main() {
 	docs.SwaggerInfo.Host = cfg.Swagger.Host
 
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, cfg.Database.URL)
+
+	poolCfg, err := pgxpool.ParseConfig(cfg.Database.URL)
+	if err != nil {
+		logger.Fatal("error parsing database url", zap.Error(err))
+	}
+	poolCfg.MaxConns = cfg.Database.MaxConns
+	poolCfg.MinConns = cfg.Database.MinConns
+	poolCfg.MaxConnLifetime = cfg.Database.MaxConnLifetime
+	poolCfg.MaxConnIdleTime = cfg.Database.MaxConnIdleTime
+
+	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
 		logger.Fatal("error connecting to database", zap.Error(err))
 	}
@@ -58,10 +69,16 @@ func main() {
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 	initApiHandlers(ctx, pool, *cfg, logger, r)
 
-	err = r.Run(":" + cfg.Server.Port)
-	if err != nil {
+	srv := &http.Server{
+		Addr:         ":" + cfg.Server.Port,
+		Handler:      r,
+		ReadTimeout:  cfg.Server.ReadTimeout,
+		WriteTimeout: cfg.Server.WriteTimeout,
+		IdleTimeout:  cfg.Server.IdleTimeout,
+	}
+
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		logger.Fatal("error starting server", zap.Error(err))
-		return
 	}
 }
 
@@ -83,9 +100,9 @@ func initLogger(logLevel string) (logger *zap.Logger, loggerDefer func(logger *z
 }
 
 func initApiHandlers(ctx context.Context, pool *pgxpool.Pool, cfg config.Config, logger *zap.Logger, r *gin.Engine) {
-	api := r.Group("/")
+	api := r.Group("/api/v1")
 
-	walletRepo := walletRepository.NewRepository(ctx, pool, logger)
+	walletRepo := walletRepository.NewRepository(ctx, pool, logger, cfg.Database.QueryTimeout)
 	walletSvc := walletService.NewService(walletRepo, cfg.Auth, logger)
 
 	authRepo := authRepository.NewRepository(pool)
