@@ -1,4 +1,4 @@
-basePath: /
+basePath: /api/v1
 definitions:
   domain.LoginDTO:
     properties:
@@ -13,9 +13,14 @@ definitions:
   domain.MakeOperationDto:
     properties:
       amount:
+        minimum: 1
         type: number
       operation_type:
-        $ref: '#/definitions/domain.OperationType'
+        allOf:
+        - $ref: '#/definitions/domain.OperationType'
+        enum:
+        - deposit
+        - withdraw
       wallet_id:
         type: string
     required:
@@ -25,7 +30,8 @@ definitions:
     type: object
   domain.MakeOperationResultDto:
     properties:
-      error: {}
+      error:
+        type: string
       operation_status:
         $ref: '#/definitions/domain.OperationStatus'
       wallet_id:
@@ -191,24 +197,40 @@ paths:
       summary: Сделать операцию
       tags:
       - wallet
-  /wallet/{WALLET_UUID}:
+  /wallets/{WALLET_UUID}:
     get:
+      parameters:
+      - description: UUID кошелька
+        in: path
+        name: WALLET_UUID
+        required: true
+        type: string
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/domain.Wallet'
-            type: array
+            $ref: '#/definitions/domain.Wallet'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
         "401":
           description: Unauthorized
           schema:
             additionalProperties:
               type: string
             type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
       security:
       - BearerAuth: []
-      summary: Кошелек пользователя
+      summary: Баланс кошелька по id
       tags:
       - wallet
 securityDefinitions:

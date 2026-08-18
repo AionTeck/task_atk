@@ -197,7 +197,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/wallet/{WALLET_UUID}": {
+        "/wallets/{WALLET_UUID}": {
             "get": {
                 "security": [
                     {
@@ -207,19 +207,43 @@ const docTemplate = `{
                 "tags": [
                     "wallet"
                 ],
-                "summary": "Кошелек пользователя",
+                "summary": "Баланс кошелька по id",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "UUID кошелька",
+                        "name": "WALLET_UUID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/domain.Wallet"
+                            "$ref": "#/definitions/domain.Wallet"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
                             }
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -256,10 +280,19 @@ const docTemplate = `{
             ],
             "properties": {
                 "amount": {
-                    "type": "number"
+                    "type": "number",
+                    "minimum": 1
                 },
                 "operation_type": {
-                    "$ref": "#/definitions/domain.OperationType"
+                    "enum": [
+                        "deposit",
+                        "withdraw"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.OperationType"
+                        }
+                    ]
                 },
                 "wallet_id": {
                     "type": "string"
@@ -269,7 +302,9 @@ const docTemplate = `{
         "domain.MakeOperationResultDto": {
             "type": "object",
             "properties": {
-                "error": {},
+                "error": {
+                    "type": "string"
+                },
                 "operation_status": {
                     "$ref": "#/definitions/domain.OperationStatus"
                 },
@@ -349,7 +384,7 @@ const docTemplate = `{
 var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
 	Host:             "",
-	BasePath:         "/",
+	BasePath:         "/api/v1",
 	Schemes:          []string{},
 	Title:            "Wallet App API",
 	Description:      "API для управления кошельком",

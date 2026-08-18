@@ -29,7 +29,7 @@ import (
 // @version         1.0
 // @description     API для управления кошельком
 // @host
-// @BasePath        /
+// @BasePath        /api/v1
 // @securityDefinitions.apikey BearerAuth
 // @in header
 // @name Authorization

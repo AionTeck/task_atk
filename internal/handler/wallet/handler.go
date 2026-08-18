@@ -49,6 +49,7 @@ func (c *controller) GetMyWallet(ginCtx *gin.Context) {
 // @Summary     Баланс кошелька по id
 // @Tags        wallet
 // @Security    BearerAuth
+// @Param 		WALLET_UUID path string true "UUID кошелька"
 // @Success     200 {object} domain.Wallet
 // @Failure     400 {object} map[string]string
 // @Failure     401 {object} map[string]string
