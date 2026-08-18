@@ -32,19 +32,27 @@ func (m *mockWalletService) GetWallet(userID int) (*domain.Wallet, error) {
 	return wallet, args.Error(1)
 }
 
+func (m *mockWalletService) GetWalletById(walletID string) (*domain.Wallet, error) {
+	args := m.Called(walletID)
+	wallet, _ := args.Get(0).(*domain.Wallet)
+	return wallet, args.Error(1)
+}
+
 func TestController_GetWalletById(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
+	const walletUUID = "37dc0a5e-2312-4685-bf52-55960065deb1"
+
 	t.Run("success", func(t *testing.T) {
 		mockSvc := new(mockWalletService)
-		mockSvc.On("GetWallet", 5).Return(&domain.Wallet{UUID: "w-1", UserId: 5, Balance: 100}, nil)
+		mockSvc.On("GetWalletById", walletUUID).Return(&domain.Wallet{UUID: walletUUID, UserId: 5, Balance: 100}, nil)
 
 		c := &controller{service: mockSvc}
 
 		w := httptest.NewRecorder()
 		ctx, _ := gin.CreateTestContext(w)
 
-		ctx.Params = gin.Params{{Key: "WALLET_UUID", Value: "5"}}
+		ctx.Params = gin.Params{{Key: "WALLET_UUID", Value: walletUUID}}
 
 		c.GetWalletById(ctx)
 
@@ -52,35 +60,34 @@ func TestController_GetWalletById(t *testing.T) {
 
 		var got domain.Wallet
 		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &got))
-		assert.Equal(t, "w-1", got.UUID)
+		assert.Equal(t, walletUUID, got.UUID)
 
 		mockSvc.AssertExpectations(t)
 	})
 
-	t.Run("invalid id", func(t *testing.T) {
+	t.Run("empty id", func(t *testing.T) {
 		mockSvc := new(mockWalletService)
 		c := &controller{service: mockSvc}
 
 		w := httptest.NewRecorder()
 		ctx, _ := gin.CreateTestContext(w)
-		ctx.Params = gin.Params{{Key: "WALLET_UUID", Value: "abc"}}
+		ctx.Params = gin.Params{{Key: "WALLET_UUID", Value: ""}}
 
 		c.GetWalletById(ctx)
 
 		assert.Equal(t, http.StatusBadRequest, w.Code)
-		// Сервис вообще не должен вызываться — Atoi должен отсечь запрос раньше.
-		mockSvc.AssertNotCalled(t, "GetWallet", mock.Anything)
+		mockSvc.AssertNotCalled(t, "GetWalletById", mock.Anything)
 	})
 
 	t.Run("not found", func(t *testing.T) {
 		mockSvc := new(mockWalletService)
-		mockSvc.On("GetWallet", 9).Return(nil, domain.ErrNotFound)
+		mockSvc.On("GetWalletById", walletUUID).Return(nil, domain.ErrNotFound)
 
 		c := &controller{service: mockSvc}
 
 		w := httptest.NewRecorder()
 		ctx, _ := gin.CreateTestContext(w)
-		ctx.Params = gin.Params{{Key: "WALLET_UUID", Value: "9"}}
+		ctx.Params = gin.Params{{Key: "WALLET_UUID", Value: walletUUID}}
 
 		c.GetWalletById(ctx)
 

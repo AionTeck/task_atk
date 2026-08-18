@@ -178,3 +178,39 @@ func TestService_GetWallet(t *testing.T) {
 		assert.Nil(t, wallet)
 	})
 }
+
+func TestService_GetWalletById(t *testing.T) {
+	t.Run("success", func(t *testing.T) {
+		svc, repo := newWalletService(t)
+
+		repo.On("GetWalletById", "w1").Return(&domain.Wallet{UUID: "w1", UserId: 1}, nil)
+
+		wallet, err := svc.GetWalletById("w1")
+
+		require.NoError(t, err)
+		require.NotNil(t, wallet)
+		assert.Equal(t, "w1", wallet.UUID)
+	})
+
+	t.Run("not found", func(t *testing.T) {
+		svc, repo := newWalletService(t)
+
+		repo.On("GetWalletById", "missing").Return(nil, domain.ErrNotFound)
+
+		wallet, err := svc.GetWalletById("missing")
+
+		require.ErrorIs(t, err, domain.ErrNotFound)
+		assert.Nil(t, wallet)
+	})
+
+	t.Run("repository error propagates", func(t *testing.T) {
+		svc, repo := newWalletService(t)
+
+		repo.On("GetWalletById", "w2").Return(nil, errors.New("db down"))
+
+		wallet, err := svc.GetWalletById("w2")
+
+		require.EqualError(t, err, "db down")
+		assert.Nil(t, wallet)
+	})
+}

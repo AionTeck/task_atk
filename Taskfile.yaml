@@ -39,3 +39,11 @@ tasks:
   migrate:
     desc: Применить миграции
     cmd: task c -- run --rm migrate
+
+  test:
+    desc: Юнит-тесты (без Docker)
+    cmd: go test ./...
+
+  test-integration:
+    desc: Интеграционные тесты конкурентности на реальном Postgres (нужен Docker)
+    cmd: go test -tags=integration ./internal/repository/wallet/... -v

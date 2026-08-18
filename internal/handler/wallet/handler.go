@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strconv"
 	"task_atk/internal/domain"
 	"task_atk/internal/httputil"
 	"task_atk/internal/middleware/auth"
@@ -23,8 +22,8 @@ func NewController(ctx context.Context, rg *gin.RouterGroup, service domain.Wall
 
 	rg.Use(auth.AuthMiddleware(authService))
 	rg.GET("/my-wallet/", c.GetMyWallet)
-	rg.POST("wallet", c.MakeOperation)
-	rg.GET("/wallet/:WALLET_UUID", c.GetWalletById)
+	rg.POST("/wallet", c.MakeOperation)
+	rg.GET("/wallets/:WALLET_UUID", c.GetWalletById)
 }
 
 // GetMyWallet
@@ -47,20 +46,22 @@ func (c *controller) GetMyWallet(ginCtx *gin.Context) {
 }
 
 // GetWalletById
-// @Summary     Кошелек пользователя
+// @Summary     Баланс кошелька по id
 // @Tags        wallet
 // @Security    BearerAuth
-// @Success     200 {array}  domain.Wallet
+// @Success     200 {object} domain.Wallet
+// @Failure     400 {object} map[string]string
 // @Failure     401 {object} map[string]string
-// @Router      /wallet/{WALLET_UUID} [get]
+// @Failure     404 {object} map[string]string
+// @Router      /wallets/{WALLET_UUID} [get]
 func (c *controller) GetWalletById(ginCtx *gin.Context) {
-	id, err := strconv.Atoi(ginCtx.Param("WALLET_UUID"))
-	if err != nil {
-		ginCtx.JSON(http.StatusBadRequest, gin.H{"error": "invalid task id"})
+	walletID := ginCtx.Param("WALLET_UUID")
+	if walletID == "" {
+		ginCtx.JSON(http.StatusBadRequest, gin.H{"error": "wallet id is required"})
 		return
 	}
 
-	wallet, err := c.service.GetWallet(id)
+	wallet, err := c.service.GetWalletById(walletID)
 	if err != nil {
 		httputil.Handle(ginCtx, err)
 		return

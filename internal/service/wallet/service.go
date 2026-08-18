@@ -56,3 +56,16 @@ func (s *service) GetWallet(userID int) (*domain.Wallet, error) {
 
 	return wallet, nil
 }
+
+func (s *service) GetWalletById(walletID string) (*domain.Wallet, error) {
+	wallet, err := s.repository.GetWalletById(walletID)
+	if errors.Is(err, domain.ErrNotFound) {
+		return nil, domain.ErrNotFound
+	}
+	if err != nil {
+		s.logger.Error("repository.GetWalletById", zap.Error(err))
+		return nil, err
+	}
+
+	return wallet, nil
+}

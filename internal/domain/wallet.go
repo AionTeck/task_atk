@@ -45,4 +45,5 @@ type WalletRepository interface {
 type WalletService interface {
 	MakeOperation(dto MakeOperationDto) (*Wallet, error)
 	GetWallet(userID int) (*Wallet, error)
+	GetWalletById(walletID string) (*Wallet, error)
 }
